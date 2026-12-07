@@ -7,7 +7,7 @@ const modes = ["backtest", "paper"];
 const periods = { allRange: 0, threeRange: 3, yearRange: 1 };
 const allowed = ["zh-Hans", "zh-Hant", "ja", "ko", "en"];
 const state = { market:"us", mode:new URLSearchParams(location.search).get("mode")==="backtest"?"backtest":"paper", language:"zh-Hans", theme:"dark",
-                selected:{}, range:"allRange", overview:null, snapshot:null, stale:false };
+                selected:{}, range:"allRange", snapshot:null, stale:false };
 const q = (id) => document.getElementById(id);
 function saved(key) {
   try { return localStorage.getItem("quant-portfolio:" + key); } catch { return null; }
@@ -222,7 +222,7 @@ function render() {
   const data = selected[state.mode] || {};
   const hasHistory = state.mode==="paper" && Boolean(selected.backtestTrades2026?.series?.length);
   const publishedTrade = strategies.some(strategy=>strategy.paper?.trades?.length);
-  const useHistory = hasHistory && (state.overview==="backtest2026" || (state.overview===null && !publishedTrade));
+  const useHistory = hasHistory && !publishedTrade;
   const overview = useHistory ? selected.backtestTrades2026 : data;
   const overviewLabel = useHistory ? t("backtestOverview") : t(state.mode);
   const stats = overview.metrics || {};
@@ -246,12 +246,11 @@ function render() {
   const tradeSection = state.mode==="paper" ?
     '<section class="card pad" id="trade-details" tabindex="-1">'+heading(t("tradeDetails"))+
       tradeLedger(selected.backtestTrades2026?.trades || [],data.trades || [])+'</section>' : "";
-  const overviewControls = state.mode==="paper" ? '<div class="overview-controls">'+
-    (hasHistory?'<div class="pill-row" role="group" aria-label="'+esc(t("modes"))+'">'+
-      pill(t("backtestOverview"),"backtest2026","overview",useHistory)+pill(t("paper"),"paper","overview",!useHistory)+'</div>':"")+
-    '<button class="pill" type="button" data-jump-trades aria-controls="trade-details">'+esc(t("jumpTrades"))+'</button></div>' : "";
+  const jumpToTrades = state.mode==="paper"
+    ? '<button class="pill" type="button" data-jump-trades aria-controls="trade-details">'+esc(t("jumpTrades"))+'</button>' : "";
   const chartTitle = useHistory ? overviewLabel+" · "+t("chart") : t("chart");
-  content.innerHTML = overviewControls+'<div class="bento-top"><section class="card pad">'+heading(chartTitle,'<span class="badge">'+esc(selected.id)+' · '+esc(t("navUnit"))+'</span>')+
+  const chartActions = '<div class="chart-actions"><span class="badge">'+esc(selected.id)+' · '+esc(t("navUnit"))+'</span>'+jumpToTrades+'</div>';
+  content.innerHTML = '<div class="bento-top"><section class="card pad">'+heading(chartTitle,chartActions)+
     '<div class="chart">'+(typeof plot==="string"?plot:plot.html)+'</div>'+ranges+'</section><div class="kpi-area">'+kpis+'</div></div>'+
     heading(t("strategy"))+'<div class="strat-grid">'+cards+'</div>'+
     '<div class="dashboard-details">'+tradeSection+
@@ -276,10 +275,6 @@ document.addEventListener("click",e=>{
     const section = q("trade-details");
     section?.focus({preventScroll:true});
     section?.scrollIntoView({block:"start"});
-  }
-  if (button.dataset.overview==="backtest2026" || button.dataset.overview==="paper") {
-    state.overview=button.dataset.overview;state.range="allRange";render();
-    q("market-content").querySelector(".overview-controls [aria-pressed='true']")?.focus();
   }
   if (button.dataset.strategy) {state.selected[state.market]=button.dataset.strategy;render();q("market-content").querySelector(".strat-card.selected")?.focus();}
   if (Object.hasOwn(periods,button.dataset.range)) {state.range=button.dataset.range;render();q("market-content").querySelector(".range-row .active")?.focus();}
