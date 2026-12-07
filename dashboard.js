@@ -210,8 +210,13 @@ function render() {
   q("modes").innerHTML = modes.map(m=>pill(t(m),m,"mode",m===state.mode)).join("");
   document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.dataset.i18n)});
   q("market-title").textContent = t(state.market);
-  const prefix = state.stale ? t("refreshError")+" " : "";
-  q("sync").textContent = prefix+(state.snapshot?.cutoff ? t("cutoff")+" "+date(state.snapshot.cutoff,true) : t("noCutoff"));
+  const isUsTracking = state.market==="us" && state.mode==="paper";
+  const sync = q("sync");
+  const cutoff = state.snapshot?.cutoff ? t("cutoff")+" "+date(state.snapshot.cutoff,true) : t("noCutoff");
+  sync.textContent = isUsTracking
+    ? (state.stale ? t("refreshError") : "")
+    : (state.stale ? t("refreshError")+" " : "")+cutoff;
+  sync.hidden = !sync.textContent;
   const content = q("market-content");
   const strategies = state.snapshot?.markets?.[state.market] || [];
   if (!strategies.length) {
@@ -250,15 +255,18 @@ function render() {
     ? '<button class="pill" type="button" data-jump-trades aria-controls="trade-details">'+esc(t("jumpTrades"))+'</button>' : "";
   const chartTitle = useHistory ? overviewLabel+" · "+t("chart") : t("chart");
   const chartActions = '<div class="chart-actions"><span class="badge">'+esc(selected.id)+' · '+esc(t("navUnit"))+'</span>'+jumpToTrades+'</div>';
+  const trackingNote = state.mode==="paper" && !isUsTracking
+    ? '<section class="card pad"><p class="mode-note"><strong>'+esc(t("liveLabel"))+'</strong> · '+
+      esc(data.startedOn?t("start")+" "+date(data.startedOn):t("liveStart"))+'</p></section>' : "";
+  const annualPerformance = isUsTracking ? "" :
+    '<section class="card pad">'+heading(t("annual"))+returnTable(data.annual || [])+
+      '<p class="footer-note">'+esc(t("dailyDrawdown"))+'</p>'+
+      (metricFooter.length?'<p class="footer-note">'+esc(metricFooter.join(" · "))+'</p>':"")+'</section>';
   content.innerHTML = '<div class="bento-top"><section class="card pad">'+heading(chartTitle,chartActions)+
     '<div class="chart">'+(typeof plot==="string"?plot:plot.html)+'</div>'+ranges+'</section><div class="kpi-area">'+kpis+'</div></div>'+
     heading(t("strategy"))+'<div class="strat-grid">'+cards+'</div>'+
     '<div class="dashboard-details">'+tradeSection+
-    (state.mode==="paper"?'<section class="card pad"><p class="mode-note"><strong>'+esc(t("liveLabel"))+'</strong> · '+
-      esc(data.startedOn?t("start")+" "+date(data.startedOn):t("liveStart"))+'</p></section>'+positionCard(data):"")+
-    '<section class="card pad">'+heading(t("annual"))+returnTable(data.annual || [])+
-      '<p class="footer-note">'+esc(t("dailyDrawdown"))+'</p>'+
-      (metricFooter.length?'<p class="footer-note">'+esc(metricFooter.join(" · "))+'</p>':"")+'</section>'+
+    trackingNote+(state.mode==="paper"?positionCard(data):"")+annualPerformance+
     (state.mode==="backtest"?'<section class="card pad">'+heading(t("timeline"))+eventTable(data.events || [])+'</section>':"")+
     '</div>'+
     (state.mode==="backtest"?'<p class="footer-note">'+esc(t("research"))+'</p>':"");
