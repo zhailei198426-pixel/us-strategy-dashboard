@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 
 const dictionaries = window.dashboardLabels;
 const words = dictionaries.keys.split(" ");
@@ -6,7 +6,7 @@ const markets = ["crypto", "cn", "us"];
 const modes = ["backtest", "paper"];
 const periods = { allRange: 0, threeRange: 3, yearRange: 1 };
 const allowed = ["zh-Hans", "zh-Hant", "ja", "ko", "en"];
-const state = { market:"us", mode:"backtest", language:"zh-Hans", theme:"dark",
+const state = { market:"us", mode:new URLSearchParams(location.search).get("mode")==="paper"?"paper":"backtest", language:"zh-Hans", theme:"dark",
                 selected:{}, range:"allRange", snapshot:null, stale:false };
 const q = (id) => document.getElementById(id);
 function saved(key) {
@@ -179,19 +179,43 @@ document.addEventListener("click",e=>{
   if (button.dataset.strategy) {state.selected[state.market]=button.dataset.strategy;render();q("market-content").querySelector(".strat-card.selected")?.focus();}
   if (Object.hasOwn(periods,button.dataset.range)) {state.range=button.dataset.range;render();q("market-content").querySelector(".range-row .active")?.focus();}
 });
+const paperSnapshotUrl = "https://raw.githubusercontent.com/zhailei198426-pixel/us-strategy-dashboard/paper-data/data.json";
+
+async function readSnapshot(url) {
+  const response = await fetch(url, {cache:"no-cache", signal:AbortSignal.timeout(9000)});
+  if (!response.ok) throw new Error("Snapshot unavailable");
+  const snapshot = await response.json();
+  if (snapshot.schema !== 1 || !snapshot.markets || markets.some(m => !Array.isArray(snapshot.markets[m]))) {
+    throw new Error("Invalid snapshot");
+  }
+  return snapshot;
+}
+
 let refreshing = false;
 async function refresh() {
   if (refreshing) return;
   refreshing = true;
   try {
-    const response = await fetch("./data.json",{cache:"no-cache"});
-    if (!response.ok) throw new Error("Snapshot unavailable");
-    const snapshot = await response.json();
-    if (snapshot.schema!==1 || !snapshot.markets || markets.some(m=>!Array.isArray(snapshot.markets[m]))) throw new Error("Invalid snapshot");
-    const changed = JSON.stringify(snapshot)!==JSON.stringify(state.snapshot);
-    if (changed || state.stale) {state.snapshot=snapshot;state.stale=false;render();}
-  } catch {if(!state.stale){state.stale=true;render();}}
-  finally {refreshing=false;}
+    const [site, live] = await Promise.allSettled([readSnapshot("./data.json"), readSnapshot(paperSnapshotUrl)]);
+    const next = site.value || state.snapshot || live.value;
+    if (!next) throw new Error("Snapshots unavailable");
+
+    const delayed = live.value || state.snapshot;
+    const paperAccounts = new Map(delayed?.markets.us.map(account => [account.id, account.paper]) || []);
+    const snapshot = {...next, cutoff:delayed?.cutoff || next.cutoff, markets:{...next.markets,
+      us:next.markets.us.map(account => ({...account, paper:paperAccounts.get(account.id) || account.paper}))
+    }};
+    const stale = live.status === "rejected";
+    if (JSON.stringify(snapshot) !== JSON.stringify(state.snapshot) || stale !== state.stale) {
+      state.snapshot = snapshot;
+      state.stale = stale;
+      render();
+    }
+  } catch {
+    if (!state.stale) {state.stale = true; render();}
+  } finally {
+    refreshing = false;
+  }
 }
 render();
 refresh();
