@@ -1,6 +1,6 @@
 "use strict";
 window.dashboardLabels = {
-  "keys": "language themeLight themeDark nav crypto cn us delayTitle delayText cutoff noCutoff modes backtest paper strategy chart equity annual annualReturn drawdown total recent sharpe calmar reportDate timeline noEvents positions noPositions positionCount positionUnknown periods year net event date open close noMarket noPaper research start end refreshError allRange yearRange threeRange navUnit liveLabel liveStart security tradeTime easternTime floatingPnl openedAt dailyDrawdown historyRows liveRows historicalOpen historicalClose",
+  "keys": "language themeLight themeDark nav crypto cn us delayTitle delayText cutoff noCutoff modes backtest paper strategy chart equity annual annualReturn drawdown total recent sharpe calmar reportDate timeline noEvents positions noPositions positionCount positionUnknown periods year net event date open close noMarket noPaper research start end refreshError allRange yearRange threeRange navUnit liveLabel liveStart security tradeTime easternTime floatingPnl openedAt dailyDrawdown historyRows liveRows historicalOpen historicalClose reference2026 referenceThrough",
   "zh-Hans": [
     "界面语言",
     "浅色",
@@ -61,7 +61,9 @@ window.dashboardLabels = {
     "2017–2025 历史回测成交",
     "实盘行情跟踪的虚拟成交",
     "回测开仓",
-    "回测平仓"
+    "回测平仓",
+    "2026 年历史回测",
+    "回测截至"
   ],
   "zh-Hant": [
     "介面語言",
@@ -123,7 +125,9 @@ window.dashboardLabels = {
     "2017–2025 歷史回測成交",
     "實盤行情追蹤的虛擬成交",
     "回測開倉",
-    "回測平倉"
+    "回測平倉",
+    "2026 年歷史回測",
+    "回測截至"
   ],
   "ja": [
     "表示言語",
@@ -185,7 +189,9 @@ window.dashboardLabels = {
     "2017–2025 バックテスト約定",
     "実相場トラッキングの仮想約定",
     "検証上の新規約定",
-    "検証上の決済"
+    "検証上の決済",
+    "2026年のバックテスト",
+    "検証終了日"
   ],
   "ko": [
     "표시 언어",
@@ -247,7 +253,9 @@ window.dashboardLabels = {
     "2017–2025 백테스트 체결",
     "실시간 시세 추적의 가상 체결",
     "백테스트 진입",
-    "백테스트 청산"
+    "백테스트 청산",
+    "2026년 백테스트",
+    "백테스트 종료일"
   ],
   "en": [
     "Interface language",
@@ -309,6 +317,8 @@ window.dashboardLabels = {
     "2017–2025 backtest fills",
     "Virtual fills from live market tracking",
     "Backtest entry",
-    "Backtest exit"
+    "Backtest exit",
+    "2026 historical backtest",
+    "Backtest through"
   ]
 };

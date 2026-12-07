@@ -137,9 +137,8 @@ function usd(value) {
     style:"currency",currency:"USD",signDisplay:"exceptZero"
   }).format(value) : "—";
 }
-function eventTable(events, historical) {
+function eventTable(events, historical, label = t(historical?"historyRows":"liveRows")) {
   if (!events.length) return '<p class="caption">'+esc(t("noEvents"))+'</p>';
-  const label = historical ? t("historyRows") : t("liveRows");
   return '<p class="table-meta">'+esc(label)+' · '+esc(number(events.length,0))+' · '+esc(t("easternTime"))+'</p>'+
     '<div class="table-wrap trade-scroll" tabindex="0" role="region" aria-label="'+esc(t("timeline"))+'"><table><thead><tr>'+
     '<th scope="col">'+esc(t("tradeTime"))+'</th>'+
@@ -150,6 +149,12 @@ function eventTable(events, historical) {
       (historical?'<td>'+esc(symbol ? securityLabel(symbol) : "—")+'</td>':"")+
       '<td>'+esc(t(kind==="open"?historical?"historicalOpen":"open":historical?"historicalClose":"close"))+'</td></tr>'
     ).join("")+'</tbody></table></div>';
+}
+function reference2026Card(data) {
+  if (!data) return "";
+  return '<section class="card pad reference-2026">'+heading(t("reference2026"))+
+    '<p class="table-meta">'+esc(t("referenceThrough"))+' '+esc(date(data.asOf))+' · '+esc(t("dailyDrawdown"))+'</p>'+
+    returnTable(data.annual || [])+eventTable(data.events || [],true,t("reference2026"))+'</section>';
 }
 function positionCard(data) {
   const count = data.positions;
@@ -210,7 +215,8 @@ function render() {
     '<section class="card pad">'+heading(t("annual"))+returnTable(data.annual || [])+
       '<p class="footer-note">'+esc(t("dailyDrawdown"))+'</p>'+
       (metricFooter.length?'<p class="footer-note">'+esc(metricFooter.join(" · "))+'</p>':"")+'</section>'+
-    '<section class="card pad">'+heading(t("timeline"))+eventTable(data.events || [],state.mode==="backtest")+'</section></div>'+
+    '<section class="card pad">'+heading(t("timeline"))+eventTable(data.events || [],state.mode==="backtest")+'</section>'+
+    (state.mode==="paper"?reference2026Card(selected.reference2026):"")+'</div>'+
     (state.mode==="backtest"?'<p class="footer-note">'+esc(t("research"))+'</p>':"");
   bindChart(plot);
 }

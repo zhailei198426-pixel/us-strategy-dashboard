@@ -100,3 +100,5 @@ tbody tr:last-child td {border-bottom:0}
 .trade-time {white-space:nowrap}
 .table-meta {margin:0 0 10px}
 .mode-note {margin:0;font-size:.88rem}
+.reference-2026 {border-top:3px solid var(--border)}
+.reference-2026 .year-grid {grid-template-columns:minmax(0,280px);margin:0 0 14px}
