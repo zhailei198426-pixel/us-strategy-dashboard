@@ -107,7 +107,5 @@ tbody tr:last-child td {border-bottom:0}
 .position-ledger thead th[scope=colgroup] {text-align:left;color:var(--text)}
 .position-ledger td.mono {white-space:nowrap}
 
-.position-ledger .trade-source {vertical-align:top;white-space:nowrap}
-
 .chart-actions {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
 #trade-details {scroll-margin-top:16px}
