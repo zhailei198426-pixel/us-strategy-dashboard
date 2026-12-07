@@ -60,8 +60,6 @@ h3 {font-size:1.04rem}
 .strat-metrics {display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .strat-metrics strong {display:block;font-size:1.15rem}
 .strat-metrics span {display:block;font-size:.84rem;color:var(--muted)}
-.detail-grid {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
-.detail-stack {display:grid;gap:16px}
 .table-wrap {overflow:auto}
 table {width:100%;border-collapse:collapse;font-size:.9rem}
 td,th {padding:9px 10px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
@@ -84,7 +82,21 @@ tbody tr:last-child td {border-bottom:0}
 .position-value {font-size:1.25rem;font-weight:700}
 .footer-note {margin-top:14px;font-size:.88rem;color:var(--muted)}
 .visually-hidden {position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
-@media(max-width:1000px) {.topbar{justify-content:space-between}.markets{order:3;width:100%}.bento-top,.detail-grid{grid-template-columns:1fr}}
+@media(max-width:1000px) {.topbar{justify-content:space-between}.markets{order:3;width:100%}.bento-top{grid-template-columns:1fr}}
 @media(max-width:640px) {.container{padding:10px 13px 36px}.brand{font-size:1rem}.controls{gap:5px}.pill,.controls select{padding-left:9px}.controls select{padding-right:23px}.topbar{gap:10px}.delay-bar{padding:9px 10px}.strat-grid{grid-template-columns:1fr}.card.pad{padding:13px}.kpi{padding:12px}.chart{min-height:168px}.chart svg{min-height:165px}}
 @media(prefers-reduced-motion:reduce) {* {transition:none!important}}
 
+
+.year-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr));gap:10px}
+.year-cell {border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface)}
+.year-cell h3 {margin:0 0 8px;font-size:.9rem}
+.year-cell dl,.floating-pnl {margin:0}
+.year-cell dl div,.floating-pnl div {display:grid;gap:3px;margin-top:6px}
+.year-cell dt,.floating-pnl dt,.table-meta {color:var(--muted);font-size:.8rem}
+.year-cell dd,.floating-pnl dd {margin:0;font-weight:650}
+.dashboard-details {display:grid;gap:16px;margin-bottom:16px}
+.trade-scroll {max-height:34rem}
+.trade-scroll thead th {position:sticky;top:0;background:var(--surface);z-index:1}
+.trade-time {white-space:nowrap}
+.table-meta {margin:0 0 10px}
+.mode-note {margin:0;font-size:.88rem}

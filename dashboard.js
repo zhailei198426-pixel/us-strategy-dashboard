@@ -6,7 +6,7 @@ const markets = ["crypto", "cn", "us"];
 const modes = ["backtest", "paper"];
 const periods = { allRange: 0, threeRange: 3, yearRange: 1 };
 const allowed = ["zh-Hans", "zh-Hant", "ja", "ko", "en"];
-const state = { market:"us", mode:new URLSearchParams(location.search).get("mode")==="paper"?"paper":"backtest", language:"zh-Hans", theme:"dark",
+const state = { market:"us", mode:new URLSearchParams(location.search).get("mode")==="backtest"?"backtest":"paper", language:"zh-Hans", theme:"dark",
                 selected:{}, range:"allRange", snapshot:null, stale:false };
 const q = (id) => document.getElementById(id);
 function saved(key) {
@@ -109,13 +109,56 @@ function bindChart(plot) {
 }
 function returnTable(list) {
   if (!list.length) return '<p class="caption">'+esc(t("noPaper"))+'</p>';
-  return '<div class="table-wrap"><table><thead><tr><th>'+esc(t("year"))+'</th><th>'+esc(t("net"))+'</th></tr></thead><tbody>'+
-    list.slice().reverse().map(([year,ret])=>'<tr><td>'+esc(year)+'</td><td class="mono '+direction(ret)+'">'+percent(ret)+'</td></tr>').join("")+'</tbody></table></div>';
+  return '<div class="year-grid">'+list.map(([year,ret,dd])=>
+    '<section class="year-cell"><h3>'+esc(year)+'</h3><dl>'+
+    '<div><dt>'+esc(t("net"))+'</dt><dd class="mono '+direction(ret)+'">'+percent(ret)+'</dd></div>'+
+    '<div><dt>'+esc(t("drawdown"))+'</dt><dd class="mono down">'+delayMark(dd)+'</dd></div>'+
+    '</dl></section>').join("")+'</div>';
 }
-function eventTable(events) {
+const securityNames = Object.freeze({
+  TQQQ:"ProShares UltraPro QQQ",
+  SOXL:"Direxion Daily Semiconductor Bull 3X ETF",
+  LABU:"Direxion Daily S&P Biotech Bull 3X ETF"
+});
+function securityLabel(symbol) {
+  return Object.hasOwn(securityNames, symbol) ? symbol+" · "+securityNames[symbol] : symbol;
+}
+function tradingTime(value) {
+  if (typeof value !== "string" || value.length === 10) return date(value);
+  const stamp = new Date(value);
+  if (!Number.isFinite(stamp.getTime())) return "—";
+  return new Intl.DateTimeFormat(state.language,{
+    year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",
+    hourCycle:"h23",timeZone:"America/New_York"
+  }).format(stamp);
+}
+function usd(value) {
+  return finite(value) ? new Intl.NumberFormat(state.language,{
+    style:"currency",currency:"USD",signDisplay:"exceptZero"
+  }).format(value) : "—";
+}
+function eventTable(events, historical) {
   if (!events.length) return '<p class="caption">'+esc(t("noEvents"))+'</p>';
-  return '<div class="table-wrap"><table><thead><tr><th>'+esc(t("date"))+'</th><th>'+esc(t("event"))+'</th></tr></thead><tbody>'+
-    events.slice().reverse().map(([day,kind])=>'<tr><td>'+esc(date(day))+'</td><td>'+esc(t(kind==="open"?"open":"close"))+'</td></tr>').join("")+'</tbody></table></div>';
+  const label = historical ? t("historyRows") : t("liveRows");
+  return '<p class="table-meta">'+esc(label)+' · '+esc(number(events.length,0))+' · '+esc(t("easternTime"))+'</p>'+
+    '<div class="table-wrap trade-scroll" tabindex="0" role="region" aria-label="'+esc(t("timeline"))+'"><table><thead><tr>'+
+    '<th scope="col">'+esc(t("tradeTime"))+'</th>'+
+    (historical?'<th scope="col">'+esc(t("security"))+'</th>':"")+
+    '<th scope="col">'+esc(t("event"))+'</th></tr></thead><tbody>'+
+    events.slice().reverse().map(([stamp,kind,symbol])=>
+      '<tr><td class="mono trade-time">'+esc(tradingTime(stamp))+'</td>'+
+      (historical?'<td>'+esc(symbol ? securityLabel(symbol) : "—")+'</td>':"")+
+      '<td>'+esc(t(kind==="open"?historical?"historicalOpen":"open":historical?"historicalClose":"close"))+'</td></tr>'
+    ).join("")+'</tbody></table></div>';
+}
+function positionCard(data) {
+  const count = data.positions;
+  const holding = count > 0 ? data.holding : null;
+  const content = finite(count) ? (count === 0 ? t("noPositions") : t("positionCount")+" "+number(count,0)) : t("positionUnknown");
+  return '<section class="card pad position">'+heading(t("positions"))+
+    '<div class="position-value">'+esc(holding?.symbol ? securityLabel(holding.symbol) : content)+'</div>'+
+    (holding?.openedAt?'<p class="caption">'+esc(t("openedAt"))+' '+esc(tradingTime(holding.openedAt))+' · '+esc(t("easternTime"))+'</p>':"")+
+    '<dl class="floating-pnl"><div><dt>'+esc(t("floatingPnl"))+'</dt><dd class="mono '+direction(data.unrealized)+'">'+esc(usd(data.unrealized))+'</dd></div></dl></section>';
 }
 function render() {
   document.documentElement.dataset.theme = state.theme;
@@ -155,17 +198,19 @@ function render() {
   const kpis = kpi("total",percent(stats.total),direction(stats.total))+kpi("drawdown",delayMark(stats.dd),"down")+
     kpi("annualReturn",percent(stats.cagr),direction(stats.cagr))+kpi("sharpe",number(stats.sharpe));
   const metricFooter = [finite(stats.calmar)?t("calmar")+" "+number(stats.calmar):null,
-    finite(stats.recent)?t("recent")+" "+percent(stats.recent):null,data.asOf?t("end")+" "+date(data.asOf):null].filter(Boolean);
+    finite(stats.recent)?t("recent")+" "+percent(stats.recent):null,data.asOf?t("end")+" "+date(data.asOf,state.mode==="paper"):null].filter(Boolean);
   const ranges = (data.series || []).length>1 ? '<div class="pill-row range-row" role="group" aria-label="'+esc(t("periods"))+'">'+
     Object.keys(periods).map(r=>pill(t(r),r,"range",state.range===r)).join("")+'</div>' : "";
   content.innerHTML = '<div class="bento-top"><section class="card pad">'+heading(t("chart"),'<span class="badge">'+esc(selected.id)+' · '+esc(t("navUnit"))+'</span>')+
     '<div class="chart">'+(typeof plot==="string"?plot:plot.html)+'</div>'+ranges+'</section><div class="kpi-area">'+kpis+'</div></div>'+
     heading(t("strategy"))+'<div class="strat-grid">'+cards+'</div>'+
-    '<div class="detail-grid"><section class="card pad">'+heading(t("annual"))+returnTable(data.annual || [])+
-    (metricFooter.length?'<p class="footer-note">'+esc(metricFooter.join(" · "))+'</p>':"")+'</section><div class="detail-stack">'+
-    (state.mode==="paper"?'<section class="card pad position">'+heading(t("positions"))+
-      '<div class="position-value">'+esc(finite(data.positions)?(data.positions===0?t("noPositions"):t("positionCount")+" "+number(data.positions,0)):t("positionUnknown"))+'</div></section>':"")+
-    '<section class="card pad">'+heading(t("timeline"))+eventTable(data.events || [])+'</section></div></div>'+
+    '<div class="dashboard-details">'+
+    (state.mode==="paper"?'<section class="card pad"><p class="mode-note"><strong>'+esc(t("liveLabel"))+'</strong> · '+
+      esc(data.startedOn?t("start")+" "+date(data.startedOn):t("liveStart"))+'</p></section>'+positionCard(data):"")+
+    '<section class="card pad">'+heading(t("annual"))+returnTable(data.annual || [])+
+      '<p class="footer-note">'+esc(t("dailyDrawdown"))+'</p>'+
+      (metricFooter.length?'<p class="footer-note">'+esc(metricFooter.join(" · "))+'</p>':"")+'</section>'+
+    '<section class="card pad">'+heading(t("timeline"))+eventTable(data.events || [],state.mode==="backtest")+'</section></div>'+
     (state.mode==="backtest"?'<p class="footer-note">'+esc(t("research"))+'</p>':"");
   bindChart(plot);
 }
