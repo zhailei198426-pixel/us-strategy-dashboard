@@ -54,11 +54,11 @@ function empty(message) {
 function heading(title, tail = "") {
   return '<div class="section-head"><h2>'+esc(title)+'</h2>'+tail+'</div>';
 }
-function chartMarkup(series) {
+function chartMarkup(series, years = 0) {
   const data = series.filter(p=>Array.isArray(p) && typeof p[0] === "string" && finite(p[1]));
   const total = data.length;
   if (!total) return empty(t("noPaper"));
-  const years = periods[state.range];
+
   const cutoff = new Date(data[total-1][0]+"T00:00:00Z");
   cutoff.setUTCFullYear(cutoff.getUTCFullYear()-years);
   const view = years && Number.isFinite(cutoff.getTime()) ? data.filter(p=>new Date(p[0])>=cutoff) : data;
@@ -232,7 +232,7 @@ function render() {
   const overviewLabel = useHistory ? t("backtestOverview") : t(state.mode);
   const stats = overview.metrics || {};
   const accountStats = data.metrics || {};
-  const plot = chartMarkup(overview.series || []);
+  const plot = chartMarkup(overview.series || [], state.mode==="backtest" ? periods[state.range] : 0);
   const cards = strategies.map(s=>{
     const m = (useHistory ? s.backtestTrades2026 : s[state.mode])?.metrics || {};
     const active = selected.id===s.id;
@@ -246,7 +246,7 @@ function render() {
     kpi("annualReturn",percent(stats.cagr),direction(stats.cagr))+kpi("sharpe",number(stats.sharpe));
   const metricFooter = [finite(accountStats.calmar)?t("calmar")+" "+number(accountStats.calmar):null,
     finite(accountStats.recent)?t("recent")+" "+percent(accountStats.recent):null,data.asOf?t("end")+" "+date(data.asOf,state.mode==="paper"):null].filter(Boolean);
-  const ranges = (overview.series || []).length>1 ? '<div class="pill-row range-row" role="group" aria-label="'+esc(t("periods"))+'">'+
+  const ranges = state.mode==="backtest" && (overview.series || []).length>1 ? '<div class="pill-row range-row" role="group" aria-label="'+esc(t("periods"))+'">'+
     Object.keys(periods).map(r=>pill(t(r),r,"range",state.range===r)).join("")+'</div>' : "";
   const tradeSection = state.mode==="paper" ?
     '<section class="card pad" id="trade-details" tabindex="-1">'+heading(t("tradeDetails"))+
