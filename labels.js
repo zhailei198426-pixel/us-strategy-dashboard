@@ -1,6 +1,6 @@
 "use strict";
 window.dashboardLabels = {
-  "keys": "language themeLight themeDark nav crypto cn us delayTitle delayText cutoff noCutoff modes backtest paper strategy chart equity annual annualReturn drawdown total recent sharpe calmar reportDate timeline noEvents positions noPositions positionCount positionUnknown periods year net event date open close noMarket noPaper research start end refreshError allRange yearRange threeRange navUnit liveLabel liveStart security tradeTime easternTime floatingPnl openedAt dailyDrawdown historyRows liveRows historicalOpen historicalClose tradeDetails closedAt openPrice closePrice netTradePnl tradeStatus tradeOpen tradeClosed noTradeDetails entryBlock exitBlock tradeOutcome fillQuantity pnlPercent tradeSource backtestSource trackedSource tradePartial",
+  "keys": "language themeLight themeDark nav crypto cn us delayTitle delayText cutoff noCutoff modes backtest paper strategy chart equity annual annualReturn drawdown total recent sharpe calmar reportDate timeline noEvents positions noPositions positionCount positionUnknown periods year net event date open close noMarket noPaper research start end refreshError allRange yearRange threeRange navUnit liveLabel liveStart security tradeTime easternTime floatingPnl openedAt dailyDrawdown historyRows liveRows historicalOpen historicalClose tradeDetails closedAt openPrice closePrice netTradePnl tradeStatus tradeOpen tradeClosed noTradeDetails entryBlock exitBlock tradeOutcome fillQuantity pnlPercent tradeSource backtestSource trackedSource tradePartial backtestOverview jumpTrades",
   "zh-Hans": [
     "界面语言",
     "浅色",
@@ -79,7 +79,9 @@ window.dashboardLabels = {
     "来源",
     "回测",
     "行情跟踪 · 虚拟成交",
-    "分批平仓"
+    "分批平仓",
+    "2026 回测",
+    "查看交易明细"
   ],
   "zh-Hant": [
     "介面語言",
@@ -159,7 +161,9 @@ window.dashboardLabels = {
     "來源",
     "回測",
     "行情追蹤 · 虛擬成交",
-    "分批平倉"
+    "分批平倉",
+    "2026 回測",
+    "查看交易明細"
   ],
   "ja": [
     "表示言語",
@@ -239,7 +243,9 @@ window.dashboardLabels = {
     "データ区分",
     "バックテスト",
     "実相場追跡・仮想約定",
-    "分割決済"
+    "分割決済",
+    "2026年バックテスト",
+    "取引明細を見る"
   ],
   "ko": [
     "표시 언어",
@@ -319,7 +325,9 @@ window.dashboardLabels = {
     "출처",
     "백테스트",
     "시세 추적 · 가상 체결",
-    "분할 청산"
+    "분할 청산",
+    "2026년 백테스트",
+    "거래 내역 보기"
   ],
   "en": [
     "Interface language",
@@ -399,6 +407,8 @@ window.dashboardLabels = {
     "Source",
     "Backtest",
     "Live tracking · Virtual fill",
-    "Partial exit"
+    "Partial exit",
+    "2026 backtest",
+    "See trade details"
   ]
 };
