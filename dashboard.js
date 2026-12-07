@@ -233,11 +233,13 @@ function render() {
   const stats = overview.metrics || {};
   const accountStats = data.metrics || {};
   const plot = chartMarkup(overview.series || [], state.mode==="backtest" ? periods[state.range] : 0);
+  const strategyBadge = isUsTracking && useHistory
+    ? "" : '<span class="badge">'+esc(overviewLabel)+'</span>';
   const cards = strategies.map(s=>{
     const m = (useHistory ? s.backtestTrades2026 : s[state.mode])?.metrics || {};
     const active = selected.id===s.id;
     return '<button type="button" class="card strat-card'+(active?' selected':'')+'" data-strategy="'+esc(s.id)+'" aria-pressed="'+active+'">'+
-      '<div class="section-head"><h3>'+esc(s.id)+'</h3><span class="badge">'+esc(overviewLabel)+'</span></div><div class="strat-metrics"><div><span>'+esc(t("total"))+
+      '<div class="section-head"><h3>'+esc(s.id)+'</h3>'+strategyBadge+'</div><div class="strat-metrics"><div><span>'+esc(t("total"))+
       '</span><strong class="mono '+direction(m.total)+'">'+percent(m.total)+'</strong></div><div><span>'+esc(t("drawdown"))+
       '</span><strong class="mono down">'+delayMark(m.dd)+'</strong></div></div></button>';
   }).join("");
