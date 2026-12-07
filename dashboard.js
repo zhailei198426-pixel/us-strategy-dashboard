@@ -7,7 +7,7 @@ const modes = ["backtest", "paper"];
 const periods = { allRange: 0, threeRange: 3, yearRange: 1 };
 const allowed = ["zh-Hans", "zh-Hant", "ja", "ko", "en"];
 const state = { market:"us", mode:new URLSearchParams(location.search).get("mode")==="backtest"?"backtest":"paper", language:"zh-Hans", theme:"dark",
-                selected:{}, range:"allRange", summary:null, snapshot:null, stale:false };
+                selected:{}, range:"allRange", snapshot:null, stale:false };
 const q = (id) => document.getElementById(id);
 function saved(key) {
   try { return localStorage.getItem("quant-portfolio:" + key); } catch { return null; }
@@ -151,27 +151,29 @@ function eventTable(events, label = t("historyRows")) {
     ).join("")+'</tbody></table></div>';
 }
 function tradeLedger(trades) {
-  if (!trades.length) return '<p class="caption">'+esc(t("noTradeDetails"))+'</p>';
-  const columns = ["security","openedAt","openPrice","closedAt","closePrice","netTradePnl","tradeStatus"];
+  const columns = ["openedAt","security","openPrice","fillQuantity",
+                   "closedAt","security","closePrice","fillQuantity","netTradePnl","pnlPercent","tradeStatus"];
+  const group = (name, columns) => '<th scope="colgroup" colspan="'+columns+'">'+esc(t(name))+'</th>';
+  const groups = group("entryBlock",4)+group("exitBlock",4)+group("tradeOutcome",3);
   const headings = columns.map(col => '<th scope="col">'+esc(t(col))+'</th>').join("");
-  const rows = trades.slice().reverse().map(trade =>
-    '<tr><td>'+esc(securityLabel(trade.symbol))+'</td>'+
-    '<td class="mono trade-time">'+esc(tradingTime(trade.openedAt))+'</td>'+
-    '<td class="mono">'+esc(usd(trade.openPrice,6,false))+'</td>'+
-    '<td class="mono trade-time">'+esc(tradingTime(trade.closedAt))+'</td>'+
-    '<td class="mono">'+esc(usd(trade.closePrice,6,false))+'</td>'+
-    '<td class="mono '+direction(trade.netPnl)+'">'+esc(usd(trade.netPnl))+'</td>'+
-    '<td>'+esc(t(trade.closedAt?"tradeClosed":"tradeOpen"))+'</td></tr>'
-  ).join("");
-  return '<p class="table-meta">'+esc(number(trades.length,0))+' · '+esc(t("easternTime"))+'</p>'+
-    '<div class="table-wrap trade-scroll" tabindex="0" role="region" aria-label="'+esc(t("tradeDetails"))+'">'+
-    '<table><thead><tr>'+headings+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
-}
-function reference2026Card(data) {
-  if (!data) return "";
-  return '<section class="card pad reference-2026">'+heading(t("reference2026"))+
-    '<p class="table-meta">'+esc(t("referenceThrough"))+' '+esc(date(data.asOf))+' · '+esc(t("dailyDrawdown"))+'</p>'+
-    returnTable(data.annual || [])+eventTable(data.events || [],t("reference2026"))+'</section>';
+  const rows = trades.slice().reverse().map(trade => {
+    const symbol = esc(securityLabel(trade.symbol));
+    const profitClass = direction(trade.netPnl);
+    return '<tr><td class="mono trade-time">'+esc(tradingTime(trade.openedAt))+'</td>'+
+      '<td>'+symbol+'</td><td class="mono">'+esc(usd(trade.openPrice,6,false))+'</td>'+
+      '<td class="mono">'+esc(number(trade.openQuantity,0))+'</td>'+
+      '<td class="mono trade-time">'+esc(tradingTime(trade.closedAt))+'</td>'+
+      '<td>'+(trade.closedAt?symbol:"—")+'</td><td class="mono">'+esc(usd(trade.closePrice,6,false))+'</td>'+
+      '<td class="mono">'+esc(number(trade.closeQuantity,0))+'</td>'+
+      '<td class="mono '+profitClass+'">'+esc(usd(trade.netPnl))+'</td>'+
+      '<td class="mono '+profitClass+'">'+percent(trade.netReturn)+'</td>'+
+      '<td>'+esc(t(trade.closedAt?"tradeClosed":"tradeOpen"))+'</td></tr>';
+  }).join("");
+  return '<p class="table-meta">'+esc(t("easternTime"))+'</p>'+
+    '<div class="table-wrap trade-scroll position-ledger" tabindex="0" role="region" aria-label="'+esc(t("tradeDetails"))+'">'+
+    '<table><thead><tr>'+groups+'</tr><tr>'+headings+'</tr></thead><tbody>'+
+    (rows || '<tr><td colspan="'+columns.length+'" class="muted">'+esc(t("noTradeDetails"))+'</td></tr>')+
+    '</tbody></table></div>';
 }
 function positionCard(data) {
   const count = data.positions;
@@ -206,33 +208,24 @@ function render() {
   }
   const selected = strategies.find(x=>x.id===state.selected[state.market]) || strategies[0];
   const data = selected[state.mode] || {};
-  const hasReference = state.mode==="paper" && selected.reference2026?.series?.length > 1;
-  const hasPublishedTrades = strategies.some(strategy=>strategy.paper?.trades?.length);
-  const showReference = hasReference && (state.summary==="reference2026" || (state.summary===null && !hasPublishedTrades));
-  const performanceSource = showReference ? "reference2026" : state.mode;
-  const performance = selected[performanceSource] || {};
-  const stats = performance.metrics || {};
-  const reportStats = data.metrics || {};
-  const plot = chartMarkup(performance.series || []);
+  const stats = data.metrics || {};
+  const plot = chartMarkup(data.series || []);
   const cards = strategies.map(s=>{
-    const m = s[performanceSource]?.metrics || {};
+    const m = s[state.mode]?.metrics || {};
     const active = selected.id===s.id;
     return '<button type="button" class="card strat-card'+(active?' selected':'')+'" data-strategy="'+esc(s.id)+'" aria-pressed="'+active+'">'+
-      '<div class="section-head"><h3>'+esc(s.id)+'</h3><span class="badge">'+esc(t(performanceSource))+'</span></div><div class="strat-metrics"><div><span>'+esc(t("total"))+
+      '<div class="section-head"><h3>'+esc(s.id)+'</h3><span class="badge">'+esc(t(state.mode))+'</span></div><div class="strat-metrics"><div><span>'+esc(t("total"))+
       '</span><strong class="mono '+direction(m.total)+'">'+percent(m.total)+'</strong></div><div><span>'+esc(t("drawdown"))+
       '</span><strong class="mono down">'+delayMark(m.dd)+'</strong></div></div></button>';
   }).join("");
   const kpi = (label,value,cls="")=>'<section class="card kpi"><p>'+esc(t(label))+'</p><div class="stat '+cls+'">'+value+'</div></section>';
   const kpis = kpi("total",percent(stats.total),direction(stats.total))+kpi("drawdown",delayMark(stats.dd),"down")+
     kpi("annualReturn",percent(stats.cagr),direction(stats.cagr))+kpi("sharpe",number(stats.sharpe));
-  const metricFooter = [finite(reportStats.calmar)?t("calmar")+" "+number(reportStats.calmar):null,
-    finite(reportStats.recent)?t("recent")+" "+percent(reportStats.recent):null,data.asOf?t("end")+" "+date(data.asOf,state.mode==="paper"):null].filter(Boolean);
-  const ranges = (performance.series || []).length>1 ? '<div class="pill-row range-row" role="group" aria-label="'+esc(t("periods"))+'">'+
+  const metricFooter = [finite(stats.calmar)?t("calmar")+" "+number(stats.calmar):null,
+    finite(stats.recent)?t("recent")+" "+percent(stats.recent):null,data.asOf?t("end")+" "+date(data.asOf,state.mode==="paper"):null].filter(Boolean);
+  const ranges = (data.series || []).length>1 ? '<div class="pill-row range-row" role="group" aria-label="'+esc(t("periods"))+'">'+
     Object.keys(periods).map(r=>pill(t(r),r,"range",state.range===r)).join("")+'</div>' : "";
-  const sourceControls = hasReference ? '<div class="pill-row performance-source" role="group" aria-label="'+esc(t("modes"))+'">'+
-    pill(t("reference2026"),"reference2026","summary",showReference)+pill(t("paper"),"paper","summary",!showReference)+'</div>' : "";
-  const chartLabel = showReference ? t("reference2026")+" · "+t("chart") : t("chart");
-  content.innerHTML = sourceControls+'<div class="bento-top"><section class="card pad">'+heading(chartLabel,'<span class="badge">'+esc(selected.id)+' · '+esc(t("navUnit"))+'</span>')+
+  content.innerHTML = '<div class="bento-top"><section class="card pad">'+heading(t("chart"),'<span class="badge">'+esc(selected.id)+' · '+esc(t("navUnit"))+'</span>')+
     '<div class="chart">'+(typeof plot==="string"?plot:plot.html)+'</div>'+ranges+'</section><div class="kpi-area">'+kpis+'</div></div>'+
     heading(t("strategy"))+'<div class="strat-grid">'+cards+'</div>'+
     '<div class="dashboard-details">'+
@@ -243,7 +236,7 @@ function render() {
       (metricFooter.length?'<p class="footer-note">'+esc(metricFooter.join(" · "))+'</p>':"")+'</section>'+
     (state.mode==="paper"
       ? '<section class="card pad">'+heading(t("tradeDetails"))+tradeLedger(data.trades || [])+'</section>'
-      : '<section class="card pad">'+heading(t("timeline"))+eventTable(data.events || [])+'</section>'+reference2026Card(selected.reference2026))+
+      : '<section class="card pad">'+heading(t("timeline"))+eventTable(data.events || [])+'</section>')+
     '</div>'+
     (state.mode==="backtest"?'<p class="footer-note">'+esc(t("research"))+'</p>':"");
   bindChart(plot);
@@ -255,10 +248,6 @@ document.addEventListener("click",e=>{
   const button = e.target.closest("button");
   if (!button) return;
   if (modes.includes(button.dataset.mode)) {state.mode=button.dataset.mode;state.range="allRange";render();q("modes").querySelector('[aria-pressed="true"]')?.focus();}
-  if (button.dataset.summary === "reference2026" || button.dataset.summary === "paper") {
-    state.summary=button.dataset.summary;state.range="allRange";render();
-    q("market-content").querySelector(".performance-source [aria-pressed='true']")?.focus();
-  }
   if (button.dataset.strategy) {state.selected[state.market]=button.dataset.strategy;render();q("market-content").querySelector(".strat-card.selected")?.focus();}
   if (Object.hasOwn(periods,button.dataset.range)) {state.range=button.dataset.range;render();q("market-content").querySelector(".range-row .active")?.focus();}
 });

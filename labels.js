@@ -1,6 +1,6 @@
 "use strict";
 window.dashboardLabels = {
-  "keys": "language themeLight themeDark nav crypto cn us delayTitle delayText cutoff noCutoff modes backtest paper strategy chart equity annual annualReturn drawdown total recent sharpe calmar reportDate timeline noEvents positions noPositions positionCount positionUnknown periods year net event date open close noMarket noPaper research start end refreshError allRange yearRange threeRange navUnit liveLabel liveStart security tradeTime easternTime floatingPnl openedAt dailyDrawdown historyRows liveRows historicalOpen historicalClose reference2026 referenceThrough tradeDetails closedAt openPrice closePrice netTradePnl tradeStatus tradeOpen tradeClosed noTradeDetails",
+  "keys": "language themeLight themeDark nav crypto cn us delayTitle delayText cutoff noCutoff modes backtest paper strategy chart equity annual annualReturn drawdown total recent sharpe calmar reportDate timeline noEvents positions noPositions positionCount positionUnknown periods year net event date open close noMarket noPaper research start end refreshError allRange yearRange threeRange navUnit liveLabel liveStart security tradeTime easternTime floatingPnl openedAt dailyDrawdown historyRows liveRows historicalOpen historicalClose tradeDetails closedAt openPrice closePrice netTradePnl tradeStatus tradeOpen tradeClosed noTradeDetails entryBlock exitBlock tradeOutcome fillQuantity pnlPercent",
   "zh-Hans": [
     "界面语言",
     "浅色",
@@ -62,8 +62,6 @@ window.dashboardLabels = {
     "实盘行情跟踪的虚拟成交",
     "回测开仓",
     "回测平仓",
-    "2026 年历史回测",
-    "回测截至",
     "交易明细",
     "平仓时间",
     "开仓价",
@@ -72,7 +70,12 @@ window.dashboardLabels = {
     "状态",
     "未平仓",
     "已平仓",
-    "暂无上线后的成交记录。"
+    "暂无上线后的成交记录。",
+    "开仓",
+    "平仓",
+    "盈亏",
+    "数量",
+    "盈亏百分比"
   ],
   "zh-Hant": [
     "介面語言",
@@ -135,8 +138,6 @@ window.dashboardLabels = {
     "實盤行情追蹤的虛擬成交",
     "回測開倉",
     "回測平倉",
-    "2026 年歷史回測",
-    "回測截至",
     "交易明細",
     "平倉時間",
     "開倉價",
@@ -145,7 +146,12 @@ window.dashboardLabels = {
     "狀態",
     "未平倉",
     "已平倉",
-    "暫無上線後的成交紀錄。"
+    "暫無上線後的成交紀錄。",
+    "開倉",
+    "平倉",
+    "盈虧",
+    "數量",
+    "盈虧百分比"
   ],
   "ja": [
     "表示言語",
@@ -208,8 +214,6 @@ window.dashboardLabels = {
     "実相場トラッキングの仮想約定",
     "検証上の新規約定",
     "検証上の決済",
-    "2026年のバックテスト",
-    "検証終了日",
     "取引明細",
     "決済時刻",
     "建値",
@@ -218,7 +222,12 @@ window.dashboardLabels = {
     "状態",
     "保有中",
     "決済済み",
-    "稼働開始後の約定はまだありません。"
+    "稼働開始後の約定はまだありません。",
+    "新規",
+    "決済",
+    "損益",
+    "数量",
+    "損益率"
   ],
   "ko": [
     "표시 언어",
@@ -281,8 +290,6 @@ window.dashboardLabels = {
     "실시간 시세 추적의 가상 체결",
     "백테스트 진입",
     "백테스트 청산",
-    "2026년 백테스트",
-    "백테스트 종료일",
     "거래 내역",
     "청산 시각",
     "진입가",
@@ -291,7 +298,12 @@ window.dashboardLabels = {
     "상태",
     "보유 중",
     "청산 완료",
-    "가동 이후 체결 기록이 없습니다."
+    "가동 이후 체결 기록이 없습니다.",
+    "진입",
+    "청산",
+    "손익",
+    "수량",
+    "손익률"
   ],
   "en": [
     "Interface language",
@@ -354,8 +366,6 @@ window.dashboardLabels = {
     "Virtual fills from live market tracking",
     "Backtest entry",
     "Backtest exit",
-    "2026 historical backtest",
-    "Backtest through",
     "Trades",
     "Closed at",
     "Entry price",
@@ -364,6 +374,11 @@ window.dashboardLabels = {
     "Status",
     "Open",
     "Closed",
-    "No fills recorded since deployment."
+    "No fills recorded since deployment.",
+    "Entry",
+    "Exit",
+    "P&L",
+    "Quantity",
+    "P&L %"
   ]
 };
