@@ -106,3 +106,5 @@ tbody tr:last-child td {border-bottom:0}
 .position-ledger thead th {position:static;white-space:nowrap}
 .position-ledger thead th[scope=colgroup] {text-align:left;color:var(--text)}
 .position-ledger td.mono {white-space:nowrap}
+
+.position-ledger .trade-source {vertical-align:top;white-space:nowrap}

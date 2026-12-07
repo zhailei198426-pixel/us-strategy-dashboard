@@ -1,6 +1,6 @@
 "use strict";
 window.dashboardLabels = {
-  "keys": "language themeLight themeDark nav crypto cn us delayTitle delayText cutoff noCutoff modes backtest paper strategy chart equity annual annualReturn drawdown total recent sharpe calmar reportDate timeline noEvents positions noPositions positionCount positionUnknown periods year net event date open close noMarket noPaper research start end refreshError allRange yearRange threeRange navUnit liveLabel liveStart security tradeTime easternTime floatingPnl openedAt dailyDrawdown historyRows liveRows historicalOpen historicalClose tradeDetails closedAt openPrice closePrice netTradePnl tradeStatus tradeOpen tradeClosed noTradeDetails entryBlock exitBlock tradeOutcome fillQuantity pnlPercent",
+  "keys": "language themeLight themeDark nav crypto cn us delayTitle delayText cutoff noCutoff modes backtest paper strategy chart equity annual annualReturn drawdown total recent sharpe calmar reportDate timeline noEvents positions noPositions positionCount positionUnknown periods year net event date open close noMarket noPaper research start end refreshError allRange yearRange threeRange navUnit liveLabel liveStart security tradeTime easternTime floatingPnl openedAt dailyDrawdown historyRows liveRows historicalOpen historicalClose tradeDetails closedAt openPrice closePrice netTradePnl tradeStatus tradeOpen tradeClosed noTradeDetails entryBlock exitBlock tradeOutcome fillQuantity pnlPercent tradeSource backtestSource trackedSource tradePartial",
   "zh-Hans": [
     "界面语言",
     "浅色",
@@ -75,7 +75,11 @@ window.dashboardLabels = {
     "平仓",
     "盈亏",
     "数量",
-    "盈亏百分比"
+    "盈亏百分比",
+    "来源",
+    "回测",
+    "行情跟踪 · 虚拟成交",
+    "分批平仓"
   ],
   "zh-Hant": [
     "介面語言",
@@ -151,7 +155,11 @@ window.dashboardLabels = {
     "平倉",
     "盈虧",
     "數量",
-    "盈虧百分比"
+    "盈虧百分比",
+    "來源",
+    "回測",
+    "行情追蹤 · 虛擬成交",
+    "分批平倉"
   ],
   "ja": [
     "表示言語",
@@ -227,7 +235,11 @@ window.dashboardLabels = {
     "決済",
     "損益",
     "数量",
-    "損益率"
+    "損益率",
+    "データ区分",
+    "バックテスト",
+    "実相場追跡・仮想約定",
+    "分割決済"
   ],
   "ko": [
     "표시 언어",
@@ -303,7 +315,11 @@ window.dashboardLabels = {
     "청산",
     "손익",
     "수량",
-    "손익률"
+    "손익률",
+    "출처",
+    "백테스트",
+    "시세 추적 · 가상 체결",
+    "분할 청산"
   ],
   "en": [
     "Interface language",
@@ -379,6 +395,10 @@ window.dashboardLabels = {
     "Exit",
     "P&L",
     "Quantity",
-    "P&L %"
+    "P&L %",
+    "Source",
+    "Backtest",
+    "Live tracking · Virtual fill",
+    "Partial exit"
   ]
 };

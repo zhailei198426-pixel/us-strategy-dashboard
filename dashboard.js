@@ -150,29 +150,41 @@ function eventTable(events, label = t("historyRows")) {
       '<td>'+esc(t(kind==="open"?"historicalOpen":"historicalClose"))+'</td></tr>'
     ).join("")+'</tbody></table></div>';
 }
-function tradeLedger(trades) {
+function tradeLedger(history, tracked) {
+  const trades = [
+    ...history.map(trade=>({...trade,source:"backtestSource"})),
+    ...tracked.map(trade=>({...trade,source:"trackedSource",exits:trade.closedAt?[trade]:[]}))
+  ].sort((left,right)=>Date.parse(right.openedAt)-Date.parse(left.openedAt));
   const columns = ["openedAt","security","openPrice","fillQuantity",
                    "closedAt","security","closePrice","fillQuantity","netTradePnl","pnlPercent","tradeStatus"];
   const group = (name, columns) => '<th scope="colgroup" colspan="'+columns+'">'+esc(t(name))+'</th>';
-  const groups = group("entryBlock",4)+group("exitBlock",4)+group("tradeOutcome",3);
+  const groups = '<th rowspan="2" scope="col">'+esc(t("tradeSource"))+'</th>'+
+    group("entryBlock",4)+group("exitBlock",4)+group("tradeOutcome",3);
   const headings = columns.map(col => '<th scope="col">'+esc(t(col))+'</th>').join("");
-  const rows = trades.slice().reverse().map(trade => {
+  const rows = trades.map(trade => {
     const symbol = esc(securityLabel(trade.symbol));
-    const profitClass = direction(trade.netPnl);
-    return '<tr><td class="mono trade-time">'+esc(tradingTime(trade.openedAt))+'</td>'+
-      '<td>'+symbol+'</td><td class="mono">'+esc(usd(trade.openPrice,6,false))+'</td>'+
-      '<td class="mono">'+esc(number(trade.openQuantity,0))+'</td>'+
-      '<td class="mono trade-time">'+esc(tradingTime(trade.closedAt))+'</td>'+
-      '<td>'+(trade.closedAt?symbol:"—")+'</td><td class="mono">'+esc(usd(trade.closePrice,6,false))+'</td>'+
-      '<td class="mono">'+esc(number(trade.closeQuantity,0))+'</td>'+
-      '<td class="mono '+profitClass+'">'+esc(usd(trade.netPnl))+'</td>'+
-      '<td class="mono '+profitClass+'">'+percent(trade.netReturn)+'</td>'+
-      '<td>'+esc(t(trade.closedAt?"tradeClosed":"tradeOpen"))+'</td></tr>';
+    const exits = trade.exits.length ? trade.exits : [null];
+    const span = ' rowspan="'+exits.length+'"';
+    const open = '<td class="trade-source"'+span+'><span class="badge">'+esc(t(trade.source))+'</span></td>'+
+      '<td class="mono trade-time"'+span+'>'+esc(tradingTime(trade.openedAt))+'</td>'+
+      '<td'+span+'>'+symbol+'</td><td class="mono"'+span+'>'+esc(usd(trade.openPrice,6,false))+'</td>'+
+      '<td class="mono"'+span+'>'+esc(number(trade.openQuantity,0))+'</td>';
+    return exits.map((exit,index)=>{
+      const profitClass = direction(exit?.netPnl);
+      const tradeStatus = !exit ? "tradeOpen" : index<exits.length-1 ? "tradePartial" : "tradeClosed";
+      return '<tr>'+(index===0?open:"")+
+        '<td class="mono trade-time">'+esc(tradingTime(exit?.closedAt))+'</td>'+
+        '<td>'+(exit?symbol:"—")+'</td><td class="mono">'+esc(usd(exit?.closePrice,6,false))+'</td>'+
+        '<td class="mono">'+esc(number(exit?.closeQuantity,0))+'</td>'+
+        '<td class="mono '+profitClass+'">'+esc(usd(exit?.netPnl))+'</td>'+
+        '<td class="mono '+profitClass+'">'+percent(exit?.netReturn)+'</td>'+
+        '<td>'+esc(t(tradeStatus))+'</td></tr>';
+    }).join("");
   }).join("");
   return '<p class="table-meta">'+esc(t("easternTime"))+'</p>'+
     '<div class="table-wrap trade-scroll position-ledger" tabindex="0" role="region" aria-label="'+esc(t("tradeDetails"))+'">'+
     '<table><thead><tr>'+groups+'</tr><tr>'+headings+'</tr></thead><tbody>'+
-    (rows || '<tr><td colspan="'+columns.length+'" class="muted">'+esc(t("noTradeDetails"))+'</td></tr>')+
+    (rows || '<tr><td colspan="'+(columns.length+1)+'" class="muted">'+esc(t("noTradeDetails"))+'</td></tr>')+
     '</tbody></table></div>';
 }
 function positionCard(data) {
@@ -235,7 +247,7 @@ function render() {
       '<p class="footer-note">'+esc(t("dailyDrawdown"))+'</p>'+
       (metricFooter.length?'<p class="footer-note">'+esc(metricFooter.join(" · "))+'</p>':"")+'</section>'+
     (state.mode==="paper"
-      ? '<section class="card pad">'+heading(t("tradeDetails"))+tradeLedger(data.trades || [])+'</section>'
+      ? '<section class="card pad">'+heading(t("tradeDetails"))+tradeLedger(selected.backtestTrades2026?.trades || [],data.trades || [])+'</section>'
       : '<section class="card pad">'+heading(t("timeline"))+eventTable(data.events || [])+'</section>')+
     '</div>'+
     (state.mode==="backtest"?'<p class="footer-note">'+esc(t("research"))+'</p>':"");
