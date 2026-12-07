@@ -7,7 +7,7 @@ const modes = ["backtest", "paper"];
 const periods = { allRange: 0, threeRange: 3, yearRange: 1 };
 const allowed = ["zh-Hans", "zh-Hant", "ja", "ko", "en"];
 const state = { market:"us", mode:new URLSearchParams(location.search).get("mode")==="backtest"?"backtest":"paper", language:"zh-Hans", theme:"dark",
-                selected:{}, range:"allRange", snapshot:null, stale:false };
+                selected:{}, range:"allRange", summary:null, snapshot:null, stale:false };
 const q = (id) => document.getElementById(id);
 function saved(key) {
   try { return localStorage.getItem("quant-portfolio:" + key); } catch { return null; }
@@ -42,7 +42,7 @@ function date(value, full = false) {
     : {dateStyle:"medium",timeZone:"UTC"}).format(stamp);
 }
 const direction = (x) => x > 0 ? "up" : x < 0 ? "down" : "";
-const delayMark = (x) => finite(x) ? percent(-Math.abs(x),false) : "—";
+const delayMark = (x) => finite(x) ? percent(x===0?0:-Math.abs(x),false) : "—";
 const pill = (label, value, group, active) => '<button type="button" class="pill'+(active?' active':'')+
   '" aria-pressed="'+active+'" data-'+group+'="'+esc(value)+'">'+esc(label)+'</button>';
 const pillIcon = () => state.theme === "dark"
@@ -65,14 +65,16 @@ function chartMarkup(series) {
   if (!view.length) return empty(t("noPaper"));
   const min = Math.min(...view.map(p=>p[1]));
   const max = Math.max(...view.map(p=>p[1]));
-  const span = (max-min)||Math.max(2,max*.035);
-  const lo = Math.max(0,min-.07*span), hi = max+.1*span;
+  const span = max-min;
+  const margin = span ? span*.1 : Math.max(1,max*.01);
+  const lo = Math.max(0,min-margin), hi = max+margin;
+  const digits = hi-lo>=4 ? 0 : hi-lo>=.4 ? 1 : 2;
   const X = 65, right = 16, W = matchMedia("(max-width:640px)").matches ? 420 : 760, H = 244, top = 12, bottom = 28;
   const axis = H-bottom, x = i => X+(W-X-right)*(view.length===1?.5:i/(view.length-1));
   const y = v => top+(axis-top)*(hi-v)/(hi-lo);
   const grid = Array.from({length:5},(_,i)=>{
     const value = hi-(hi-lo)*i/4, yy = y(value);
-    return '<path class="chart-grid" d="M'+X+' '+yy+'H'+(W-right)+'"/><text x="'+(X-8)+'" y="'+(yy+4)+'" text-anchor="end">'+esc(number(value,0))+'</text>';
+    return '<path class="chart-grid" d="M'+X+' '+yy+'H'+(W-right)+'"/><text x="'+(X-8)+'" y="'+(yy+4)+'" text-anchor="end">'+esc(number(value,digits))+'</text>';
   }).join("");
   const path = view.map((p,i)=>(i?"L":"M")+x(i).toFixed(2)+" "+y(p[1]).toFixed(2)).join(" ");
   const area = view.length>1 ? '<path class="chart-area" d="'+path+' L'+x(view.length-1)+' '+axis+' H'+X+'Z"/>' : "";
@@ -189,24 +191,33 @@ function render() {
   }
   const selected = strategies.find(x=>x.id===state.selected[state.market]) || strategies[0];
   const data = selected[state.mode] || {};
-  const stats = data.metrics || {};
-  const plot = chartMarkup(data.series || []);
+  const hasReference = state.mode==="paper" && selected.reference2026?.series?.length > 1;
+  const hasPublishedTrades = strategies.some(strategy=>strategy.paper?.events?.length);
+  const showReference = hasReference && (state.summary==="reference2026" || (state.summary===null && !hasPublishedTrades));
+  const performanceSource = showReference ? "reference2026" : state.mode;
+  const performance = selected[performanceSource] || {};
+  const stats = performance.metrics || {};
+  const reportStats = data.metrics || {};
+  const plot = chartMarkup(performance.series || []);
   const cards = strategies.map(s=>{
-    const m = s[state.mode]?.metrics || {};
+    const m = s[performanceSource]?.metrics || {};
     const active = selected.id===s.id;
     return '<button type="button" class="card strat-card'+(active?' selected':'')+'" data-strategy="'+esc(s.id)+'" aria-pressed="'+active+'">'+
-      '<div class="section-head"><h3>'+esc(s.id)+'</h3><span class="badge">'+esc(t(state.mode))+'</span></div><div class="strat-metrics"><div><span>'+esc(t("total"))+
+      '<div class="section-head"><h3>'+esc(s.id)+'</h3><span class="badge">'+esc(t(performanceSource))+'</span></div><div class="strat-metrics"><div><span>'+esc(t("total"))+
       '</span><strong class="mono '+direction(m.total)+'">'+percent(m.total)+'</strong></div><div><span>'+esc(t("drawdown"))+
       '</span><strong class="mono down">'+delayMark(m.dd)+'</strong></div></div></button>';
   }).join("");
   const kpi = (label,value,cls="")=>'<section class="card kpi"><p>'+esc(t(label))+'</p><div class="stat '+cls+'">'+value+'</div></section>';
   const kpis = kpi("total",percent(stats.total),direction(stats.total))+kpi("drawdown",delayMark(stats.dd),"down")+
     kpi("annualReturn",percent(stats.cagr),direction(stats.cagr))+kpi("sharpe",number(stats.sharpe));
-  const metricFooter = [finite(stats.calmar)?t("calmar")+" "+number(stats.calmar):null,
-    finite(stats.recent)?t("recent")+" "+percent(stats.recent):null,data.asOf?t("end")+" "+date(data.asOf,state.mode==="paper"):null].filter(Boolean);
-  const ranges = (data.series || []).length>1 ? '<div class="pill-row range-row" role="group" aria-label="'+esc(t("periods"))+'">'+
+  const metricFooter = [finite(reportStats.calmar)?t("calmar")+" "+number(reportStats.calmar):null,
+    finite(reportStats.recent)?t("recent")+" "+percent(reportStats.recent):null,data.asOf?t("end")+" "+date(data.asOf,state.mode==="paper"):null].filter(Boolean);
+  const ranges = (performance.series || []).length>1 ? '<div class="pill-row range-row" role="group" aria-label="'+esc(t("periods"))+'">'+
     Object.keys(periods).map(r=>pill(t(r),r,"range",state.range===r)).join("")+'</div>' : "";
-  content.innerHTML = '<div class="bento-top"><section class="card pad">'+heading(t("chart"),'<span class="badge">'+esc(selected.id)+' · '+esc(t("navUnit"))+'</span>')+
+  const sourceControls = hasReference ? '<div class="pill-row performance-source" role="group" aria-label="'+esc(t("modes"))+'">'+
+    pill(t("reference2026"),"reference2026","summary",showReference)+pill(t("paper"),"paper","summary",!showReference)+'</div>' : "";
+  const chartLabel = showReference ? t("reference2026")+" · "+t("chart") : t("chart");
+  content.innerHTML = sourceControls+'<div class="bento-top"><section class="card pad">'+heading(chartLabel,'<span class="badge">'+esc(selected.id)+' · '+esc(t("navUnit"))+'</span>')+
     '<div class="chart">'+(typeof plot==="string"?plot:plot.html)+'</div>'+ranges+'</section><div class="kpi-area">'+kpis+'</div></div>'+
     heading(t("strategy"))+'<div class="strat-grid">'+cards+'</div>'+
     '<div class="dashboard-details">'+
@@ -227,6 +238,10 @@ document.addEventListener("click",e=>{
   const button = e.target.closest("button");
   if (!button) return;
   if (modes.includes(button.dataset.mode)) {state.mode=button.dataset.mode;state.range="allRange";render();q("modes").querySelector('[aria-pressed="true"]')?.focus();}
+  if (button.dataset.summary === "reference2026" || button.dataset.summary === "paper") {
+    state.summary=button.dataset.summary;state.range="allRange";render();
+    q("market-content").querySelector(".performance-source [aria-pressed='true']")?.focus();
+  }
   if (button.dataset.strategy) {state.selected[state.market]=button.dataset.strategy;render();q("market-content").querySelector(".strat-card.selected")?.focus();}
   if (Object.hasOwn(periods,button.dataset.range)) {state.range=button.dataset.range;render();q("market-content").querySelector(".range-row .active")?.focus();}
 });
