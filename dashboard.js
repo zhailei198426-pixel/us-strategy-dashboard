@@ -134,29 +134,44 @@ function tradingTime(value) {
     hourCycle:"h23",timeZone:"America/New_York"
   }).format(stamp);
 }
-function usd(value) {
+function usd(value, maxDigits = 2, signed = true) {
   return finite(value) ? new Intl.NumberFormat(state.language,{
-    style:"currency",currency:"USD",signDisplay:"exceptZero"
+    style:"currency",currency:"USD",maximumFractionDigits:maxDigits,signDisplay:signed?"exceptZero":"never"
   }).format(value) : "—";
 }
-function eventTable(events, historical, label = t(historical?"historyRows":"liveRows")) {
+function eventTable(events, label = t("historyRows")) {
   if (!events.length) return '<p class="caption">'+esc(t("noEvents"))+'</p>';
   return '<p class="table-meta">'+esc(label)+' · '+esc(number(events.length,0))+' · '+esc(t("easternTime"))+'</p>'+
     '<div class="table-wrap trade-scroll" tabindex="0" role="region" aria-label="'+esc(t("timeline"))+'"><table><thead><tr>'+
-    '<th scope="col">'+esc(t("tradeTime"))+'</th>'+
-    (historical?'<th scope="col">'+esc(t("security"))+'</th>':"")+
+    '<th scope="col">'+esc(t("tradeTime"))+'</th><th scope="col">'+esc(t("security"))+'</th>'+
     '<th scope="col">'+esc(t("event"))+'</th></tr></thead><tbody>'+
     events.slice().reverse().map(([stamp,kind,symbol])=>
-      '<tr><td class="mono trade-time">'+esc(tradingTime(stamp))+'</td>'+
-      (historical?'<td>'+esc(symbol ? securityLabel(symbol) : "—")+'</td>':"")+
-      '<td>'+esc(t(kind==="open"?historical?"historicalOpen":"open":historical?"historicalClose":"close"))+'</td></tr>'
+      '<tr><td class="mono trade-time">'+esc(tradingTime(stamp))+'</td><td>'+esc(symbol ? securityLabel(symbol) : "—")+'</td>'+
+      '<td>'+esc(t(kind==="open"?"historicalOpen":"historicalClose"))+'</td></tr>'
     ).join("")+'</tbody></table></div>';
+}
+function tradeLedger(trades) {
+  if (!trades.length) return '<p class="caption">'+esc(t("noTradeDetails"))+'</p>';
+  const columns = ["security","openedAt","openPrice","closedAt","closePrice","netTradePnl","tradeStatus"];
+  const headings = columns.map(col => '<th scope="col">'+esc(t(col))+'</th>').join("");
+  const rows = trades.slice().reverse().map(trade =>
+    '<tr><td>'+esc(securityLabel(trade.symbol))+'</td>'+
+    '<td class="mono trade-time">'+esc(tradingTime(trade.openedAt))+'</td>'+
+    '<td class="mono">'+esc(usd(trade.openPrice,6,false))+'</td>'+
+    '<td class="mono trade-time">'+esc(tradingTime(trade.closedAt))+'</td>'+
+    '<td class="mono">'+esc(usd(trade.closePrice,6,false))+'</td>'+
+    '<td class="mono '+direction(trade.netPnl)+'">'+esc(usd(trade.netPnl))+'</td>'+
+    '<td>'+esc(t(trade.closedAt?"tradeClosed":"tradeOpen"))+'</td></tr>'
+  ).join("");
+  return '<p class="table-meta">'+esc(number(trades.length,0))+' · '+esc(t("easternTime"))+'</p>'+
+    '<div class="table-wrap trade-scroll" tabindex="0" role="region" aria-label="'+esc(t("tradeDetails"))+'">'+
+    '<table><thead><tr>'+headings+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 function reference2026Card(data) {
   if (!data) return "";
   return '<section class="card pad reference-2026">'+heading(t("reference2026"))+
     '<p class="table-meta">'+esc(t("referenceThrough"))+' '+esc(date(data.asOf))+' · '+esc(t("dailyDrawdown"))+'</p>'+
-    returnTable(data.annual || [])+eventTable(data.events || [],true,t("reference2026"))+'</section>';
+    returnTable(data.annual || [])+eventTable(data.events || [],t("reference2026"))+'</section>';
 }
 function positionCard(data) {
   const count = data.positions;
@@ -192,7 +207,7 @@ function render() {
   const selected = strategies.find(x=>x.id===state.selected[state.market]) || strategies[0];
   const data = selected[state.mode] || {};
   const hasReference = state.mode==="paper" && selected.reference2026?.series?.length > 1;
-  const hasPublishedTrades = strategies.some(strategy=>strategy.paper?.events?.length);
+  const hasPublishedTrades = strategies.some(strategy=>strategy.paper?.trades?.length);
   const showReference = hasReference && (state.summary==="reference2026" || (state.summary===null && !hasPublishedTrades));
   const performanceSource = showReference ? "reference2026" : state.mode;
   const performance = selected[performanceSource] || {};
@@ -226,8 +241,10 @@ function render() {
     '<section class="card pad">'+heading(t("annual"))+returnTable(data.annual || [])+
       '<p class="footer-note">'+esc(t("dailyDrawdown"))+'</p>'+
       (metricFooter.length?'<p class="footer-note">'+esc(metricFooter.join(" · "))+'</p>':"")+'</section>'+
-    '<section class="card pad">'+heading(t("timeline"))+eventTable(data.events || [],state.mode==="backtest")+'</section>'+
-    (state.mode==="paper"?reference2026Card(selected.reference2026):"")+'</div>'+
+    (state.mode==="paper"
+      ? '<section class="card pad">'+heading(t("tradeDetails"))+tradeLedger(data.trades || [])+'</section>'
+      : '<section class="card pad">'+heading(t("timeline"))+eventTable(data.events || [])+'</section>'+reference2026Card(selected.reference2026))+
+    '</div>'+
     (state.mode==="backtest"?'<p class="footer-note">'+esc(t("research"))+'</p>':"");
   bindChart(plot);
 }

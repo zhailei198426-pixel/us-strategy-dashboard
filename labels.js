@@ -1,6 +1,6 @@
 "use strict";
 window.dashboardLabels = {
-  "keys": "language themeLight themeDark nav crypto cn us delayTitle delayText cutoff noCutoff modes backtest paper strategy chart equity annual annualReturn drawdown total recent sharpe calmar reportDate timeline noEvents positions noPositions positionCount positionUnknown periods year net event date open close noMarket noPaper research start end refreshError allRange yearRange threeRange navUnit liveLabel liveStart security tradeTime easternTime floatingPnl openedAt dailyDrawdown historyRows liveRows historicalOpen historicalClose reference2026 referenceThrough",
+  "keys": "language themeLight themeDark nav crypto cn us delayTitle delayText cutoff noCutoff modes backtest paper strategy chart equity annual annualReturn drawdown total recent sharpe calmar reportDate timeline noEvents positions noPositions positionCount positionUnknown periods year net event date open close noMarket noPaper research start end refreshError allRange yearRange threeRange navUnit liveLabel liveStart security tradeTime easternTime floatingPnl openedAt dailyDrawdown historyRows liveRows historicalOpen historicalClose reference2026 referenceThrough tradeDetails closedAt openPrice closePrice netTradePnl tradeStatus tradeOpen tradeClosed noTradeDetails",
   "zh-Hans": [
     "界面语言",
     "浅色",
@@ -63,7 +63,16 @@ window.dashboardLabels = {
     "回测开仓",
     "回测平仓",
     "2026 年历史回测",
-    "回测截至"
+    "回测截至",
+    "交易明细",
+    "平仓时间",
+    "开仓价",
+    "平仓价",
+    "已实现净盈亏",
+    "状态",
+    "未平仓",
+    "已平仓",
+    "暂无上线后的成交记录。"
   ],
   "zh-Hant": [
     "介面語言",
@@ -127,7 +136,16 @@ window.dashboardLabels = {
     "回測開倉",
     "回測平倉",
     "2026 年歷史回測",
-    "回測截至"
+    "回測截至",
+    "交易明細",
+    "平倉時間",
+    "開倉價",
+    "平倉價",
+    "已實現淨盈虧",
+    "狀態",
+    "未平倉",
+    "已平倉",
+    "暫無上線後的成交紀錄。"
   ],
   "ja": [
     "表示言語",
@@ -191,7 +209,16 @@ window.dashboardLabels = {
     "検証上の新規約定",
     "検証上の決済",
     "2026年のバックテスト",
-    "検証終了日"
+    "検証終了日",
+    "取引明細",
+    "決済時刻",
+    "建値",
+    "決済価格",
+    "実現純損益",
+    "状態",
+    "保有中",
+    "決済済み",
+    "稼働開始後の約定はまだありません。"
   ],
   "ko": [
     "표시 언어",
@@ -255,7 +282,16 @@ window.dashboardLabels = {
     "백테스트 진입",
     "백테스트 청산",
     "2026년 백테스트",
-    "백테스트 종료일"
+    "백테스트 종료일",
+    "거래 내역",
+    "청산 시각",
+    "진입가",
+    "청산가",
+    "실현 순손익",
+    "상태",
+    "보유 중",
+    "청산 완료",
+    "가동 이후 체결 기록이 없습니다."
   ],
   "en": [
     "Interface language",
@@ -319,6 +355,15 @@ window.dashboardLabels = {
     "Backtest entry",
     "Backtest exit",
     "2026 historical backtest",
-    "Backtest through"
+    "Backtest through",
+    "Trades",
+    "Closed at",
+    "Entry price",
+    "Exit price",
+    "Realized net P&L",
+    "Status",
+    "Open",
+    "Closed",
+    "No fills recorded since deployment."
   ]
 };
